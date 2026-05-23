@@ -1,8 +1,8 @@
-CREATE DATABASE IF NOT EXISTS travel_platform_php
+CREATE DATABASE IF NOT EXISTS travel_platform_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE travel_platform_php;
+USE travel_platform_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS reviews;

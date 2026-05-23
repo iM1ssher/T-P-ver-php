@@ -22,7 +22,7 @@ mysql -u root -p < migrations/schema.sql
 mysql -u root < migrations/schema.sql
 ```
 
-預設資料庫名稱是 `travel_platform_php`。PDO 連線會讀取環境變數 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PASS`；未設定時使用 `127.0.0.1:3306`、`travel_platform_php`、`root`、空密碼。
+預設資料庫名稱是 `travel_platform_db`。PDO 連線會讀取環境變數 `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER`、`DB_PASS`；未設定時使用 `127.0.0.1:3306`、`travel_platform_db`、`root`、空密碼。
 
 ## 種子資料
 
