@@ -1,6 +1,6 @@
 # PHP + MySQL 旅遊平台
 
-這是一個以 PHP 8 + MySQL + PDO 重建的旅遊平台範例，沒有使用 Next.js、React、Prisma 或 Node.js。介面文案使用繁體中文。
+這是一個以 PHP 8 + MySQL + PDO 的旅遊平台，介面文案使用繁體中文。
 
 ## 建表 SQL
 
