@@ -24,7 +24,19 @@ $isFavorited = $user && in_array($user['role'], ['traveler', 'planner'], true)
     : false;
 $myReview = $user ? get_user_review_for_trip((int) $user['id'], $tripId) : null;
 
+/* ── 行程地圖資料 ── */
+$spotsStmt = pdo()->prepare(
+    'SELECT id, name, lat, lng, sort_order
+     FROM trip_spots WHERE trip_id = ? ORDER BY sort_order ASC'
+);
+$spotsStmt->execute([$tripId]);
+$spots = $spotsStmt->fetchAll();
+$hasSpots = count($spots) > 0;
+$loadMap = $hasSpots;
+
 $pageTitle = $trip['title'];
+$pageType = 'trip_detail';
+$bodyDataAttrs = ' data-trip-id="' . (int) $trip['id'] . '" data-trip-title="' . e($trip['title']) . '"';
 require __DIR__ . '/../partials/header.php';
 ?>
 <section class="panel">
@@ -70,6 +82,48 @@ require __DIR__ . '/../partials/header.php';
         </div>
     </div>
 </section>
+
+<?php if ($hasSpots): ?>
+<section class="panel">
+    <div class="collapsible-header" onclick="this.parentElement.classList.toggle('collapsed')" style="cursor:pointer;user-select:none;">
+        <h2 style="display:inline;margin:0;">行程地圖與景點</h2>
+        <span style="float:right;color:#64748b;font-size:13px;">[折疊]</span>
+    </div>
+    <div class="collapsible-body">
+        <div id="trip-map" style="height:300px;border-radius:8px;overflow:hidden;margin-bottom:16px;"></div>
+        <div class="grid two">
+            <?php foreach ($spots as $spot): ?>
+            <article class="card">
+                <div class="card-body">
+                    <h3><?= e($spot['name']) ?></h3>
+                    <p class="muted"><?= e((string) $spot['lat']) ?>, <?= e((string) $spot['lng']) ?></p>
+                </div>
+            </article>
+            <?php endforeach; ?>
+        </div>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var map = initMap('trip-map', [25.033, 121.565], 8);
+            var markers = [];
+            <?php foreach ($spots as $spot): ?>
+            if (<?= json_encode($spot['lat']) ?> != null && <?= json_encode($spot['lng']) ?> != null) {
+                var lat = parseFloat(<?= json_encode($spot['lat']) ?>);
+                var lng = parseFloat(<?= json_encode($spot['lng']) ?>);
+                var m = L.marker([lat, lng]).addTo(map);
+                m.bindPopup('<strong>' + escapeHtml(<?= json_encode($spot['name']) ?>) + '</strong>');
+                markers.push(m);
+            }
+            <?php endforeach; ?>
+            if (markers.length > 1) {
+                fitAllMarkers(map, markers);
+            } else if (markers.length === 1 && <?= json_encode($spots[0]['lat'] ?? null) ?> != null) {
+                map.setView([parseFloat(<?= json_encode($spots[0]['lat']) ?>), parseFloat(<?= json_encode($spots[0]['lng']) ?>)], 13);
+            }
+        });
+        </script>
+    </div>
+</section>
+<?php endif; ?>
 
 <section class="panel">
     <h2>評論</h2>

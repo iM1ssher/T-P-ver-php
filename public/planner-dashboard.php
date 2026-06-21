@@ -31,7 +31,19 @@ $favoriteTrips = pdo()->prepare(
 );
 $favoriteTrips->execute([$user['id']]);
 
+/* ── 已發布行程地圖資料 ── */
+$mapTripsStmt = pdo()->prepare(
+    'SELECT id, title, lat, lng, average_rating FROM trips
+     WHERE author_id = ? AND is_published = 1 AND lat IS NOT NULL AND lng IS NOT NULL
+     ORDER BY updated_at DESC'
+);
+$mapTripsStmt->execute([$user['id']]);
+$mapTrips = $mapTripsStmt->fetchAll();
+$hasMapTrips = count($mapTrips) > 0;
+$loadMap = $hasMapTrips;
+
 $pageTitle = '規劃師儀表板';
+$pageType = 'planner_dashboard';
 require __DIR__ . '/../partials/header.php';
 ?>
 <section class="panel">
@@ -61,6 +73,67 @@ require __DIR__ . '/../partials/header.php';
         </div>
     </div>
 </section>
+
+<?php
+/* ── 熱門景點統計 ── */
+$hotStmt = pdo()->prepare(
+    'SELECT ts.name, COUNT(DISTINCT ts.trip_id) AS trip_count
+     FROM trip_spots ts
+     JOIN trips t ON t.id = ts.trip_id
+     WHERE t.author_id = ?
+     GROUP BY ts.name
+     ORDER BY trip_count DESC
+     LIMIT 10'
+);
+$hotStmt->execute([$user['id']]);
+$hotSpots = $hotStmt->fetchAll();
+if (count($hotSpots) > 0):
+?>
+<section class="panel">
+    <h2>熱門景點</h2>
+    <p class="muted">跨行程使用次數統計</p>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>景點名稱</th><th>使用次數</th></tr>
+            </thead>
+            <tbody>
+                <?php foreach ($hotSpots as $hs): ?>
+                <tr><td><?= e($hs['name']) ?></td><td><?= (int) $hs['trip_count'] ?> 次</td></tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+<?php endif; ?>
+
+<?php if ($hasMapTrips): ?>
+<section class="panel">
+    <h2>行程地圖</h2>
+    <div id="planner-map" style="height:350px;border-radius:8px;overflow:hidden;"></div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var map = initMap('planner-map', [25.033, 121.565], 8);
+        var markers = [];
+        <?php foreach ($mapTrips as $trip): ?>
+        if (<?= json_encode($trip['lat']) ?> != null && <?= json_encode($trip['lng']) ?> != null) {
+            var m = addTripMarker(map, {
+                id: <?= (int) $trip['id'] ?>,
+                title: <?= json_encode($trip['title']) ?>,
+                lat: <?= json_encode($trip['lat']) ?>,
+                lng: <?= json_encode($trip['lng']) ?>,
+                average_rating: <?= json_encode($trip['average_rating']) ?>
+            });
+            markers.push(m);
+        }
+        <?php endforeach; ?>
+        if (markers.length > 0) {
+            fitAllMarkers(map, markers);
+        }
+    });
+    </script>
+</section>
+<?php endif; ?>
 
 <section class="panel">
     <h2>草稿</h2>
